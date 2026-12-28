@@ -53,6 +53,7 @@ const TORQUE = /(\d+(?:\.\d+)?)(?:\s*(?:–|-|to)\s*(\d+(?:\.\d+)?))?\s*-?\s*(ft
 const torques = t => [...t.matchAll(TORQUE)].flatMap(m => [m[1], m[2]].filter(Boolean).map(n => +n + (/^n/i.test(m[3]) ? 'nm' : 'ft')));
 export function checkTorques(text) {
   const said = torques(text); if (!said.length) return null; const known = new Map;
-  for (const id in jobs) for (const s of plan(id)) for (const [, v, check] of s.specs || []) for (const t of torques(v)) known.set(t, known.get(t) || !check);
+  for (const id in jobs) for (const s of plan(id)) for (const [, v, check] of s.specs || []) for (const t of torques(v)) known.set(t, known.get(t) !== false && !check);
+  // two bolts can share a number: warn if any of them isn’t verified
   return said.some(t => !known.has(t)) ? 'unknown' : said.some(t => !known.get(t)) ? 'unverified' : null;
 }
