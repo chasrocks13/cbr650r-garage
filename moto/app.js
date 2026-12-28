@@ -1,12 +1,14 @@
 // The motorcycle garage: the 3D view, the component browser and the sections. The 3D engine, the data format and the storage are those of the car app in js/.
 import { car, parts, areas, files, first, pathsFile, shown } from '../js/car.js';
 import { createViewer } from '../js/viewer.js';
+import { THREE } from '../js/scene.js';
 import { $, h, fill, icon, badge } from './ui.js';
 import { browser } from './browser.js';
 import { guides } from './guides.js';
 import { garage } from './garage.js';
 import { assistant } from './assistant.js';
 import { library } from './library.js';
+import { store } from '../js/saved.js';
 
 const extra = n => import(`../${shown.at}data/${n}.js`).then(m => m.default);
 const [bike, sources] = await Promise.all(['bike', 'sources'].map(extra));
@@ -34,6 +36,21 @@ app.setExplode = (k, reframe = true) => {
 
 // ---- the bodywork: solid, glass or off
 app.setExterior = m => { app.exterior = m; app.view.stripBody(m === 'off'); app.view.glassBody(m === 'glass'); drawTools(); };
+
+// ---- the paint: every panel with the material `paint` gets the color
+app.paint = store.get('paint') || bike.paints[0].id;
+app.setPaint = id => {
+  const p = bike.paints.find(q => q.id === id) || bike.paints[0]; app.paint = p.id; store.set('paint', p.id);
+  for (const o of Object.values(app.view.debug.nodes)) for (const m of o.meshes || []) for (const t of [m.userData.base, m.userData.skin]) if (t?.name === 'paint') { t.color.setHex(p.color); t.roughness = p.rough; t.metalness = p.metal; if ('clearcoat' in t) t.clearcoat = p.id === 'red' ? 1 : .15; }
+  app.view.refresh();
+};
+
+// ---- black parts on a dark ground: soft lamps that go with the camera, so that the engine can be read from every side
+function lamps() {
+  let scene = Object.values(app.view.debug.nodes)[0]; while (scene.parent) scene = scene.parent; scene.environmentIntensity = 1.05;
+  const cam = app.view.debug.camera; if (!cam.parent) scene.add(cam);
+  for (const [x, y, k] of [[-14, 9, 1.7], [15, 4, 1.3], [0, -8, .6]]) { const l = new THREE.DirectionalLight(0xffffff, k); l.position.set(x, y, 6); l.target.position.set(0, 0, -20); cam.add(l, l.target); }
+}
 
 // ---- cameras
 const HOME = [.92, .36, .82], LOOKS = [['Left', [1, .06, 0]], ['Right', [-1, .06, 0]], ['Front', [0, .1, 1]], ['Rear', [0, .16, -1]], ['Top', [.001, 1, .02]], ['3/4', HOME]];
@@ -73,7 +90,7 @@ function drawCard() {
   const el = $('card'), id = app.selected; el.hidden = !id; if (!id) return; const p = parts[id], g = bike.groups.find(g => g.id === p.group), uses = guides_.using(id);
   fill(el, h('header', {}, h('div', {}, h('small', {}, g.name), h('h2', {}, p.name)), h('button.icon', { 'aria-label': 'Close', onclick: () => app.select(null) }, icon('close'))),
     h('p', {}, p.does), p.specs && h('dl.specs', {}, p.specs.map(s => guides_.spec(s))),
-    h('p.note', {}, badge('est', 'Placeholder shape'), ' Shape, size and position are estimates. Don’t measure from it.'),
+    h('p.note', {}, p.stand ? [badge('est', 'Stand-in'), ' Not in the 3D model. Shape and position are guesses.'] : [badge('est', 'Artist’s model'), ' Good for finding the part. Don’t measure from it.']),
     h('div.row', {}, h('button', { onclick: () => app.isolate([id, ...app.ids.filter(k => parts[k].on?.[0] === id)]) }, 'Isolate'), h('button', { onclick: () => app.hide(id) }, 'Hide'), h('button', { onclick: () => app.view.zoomTo(id) }, 'Zoom to it')),
     uses.length > 0 && h('div.row.links', {}, uses.map(([k, n]) => h('button.link', { onclick: () => { location.hash = 'guides/' + k; } }, n))));
 }
@@ -111,6 +128,6 @@ try {
     onPick: (id, point) => { if (id) app.select(id, point); else app.select(null, null, true); },
     onHover: (id, x, y) => { tip.hidden = !id || phone.matches; if (id) { tip.textContent = parts[id].name; tip.style.transform = `translate(${x + 14}px,${y + 14}px)`; } },
     onFrame: o => { if (app.step?.part && o) { tag.style.transform = `translate(${o.x * innerWidth}px,${o.y * innerHeight}px)`; tag.classList.toggle('gone', !o.seen); } } });
-  await Promise.all(first.map(f => app.view.add(f))); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
+  await Promise.all(first.map(f => app.view.add(f))); lamps(); app.setPaint(app.paint); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
   parts_.draw(); drawTools(); $('load').hidden = true; route(); document.body.dataset.ready = '1';
 } catch (e) { console.error(e); $('load').textContent = 'The 3D view didn’t load. Your browser needs WebGL. Reload the page to try again.'; route(); }

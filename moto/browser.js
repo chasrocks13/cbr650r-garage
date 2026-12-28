@@ -17,8 +17,9 @@ export function browser(app) {
       h('ul', {}, l.map(line)))), !found.length && h('p.empty', {}, 'No component with that name.'));
     sync(); mark(app.selected);
   }
-  const list = h('div.scroll');
-  fill($('parts'), h('header', {}, h('h2', {}, 'Components'), h('input', { type: 'search', placeholder: 'Find a component', 'aria-label': 'Find a component', oninput: e => { query = e.target.value; draw(); } })), list);
+  const list = h('div.scroll'), paints = h('div.paints', { role: 'group', 'aria-label': 'Paint' });
+  const dye = () => fill(paints, app.bike.paints.map(p => h('button', { 'aria-pressed': String(app.paint === p.id), onclick: () => { app.setPaint(p.id); dye(); } }, h('i', { style: `background:#${p.color.toString(16).padStart(6, '0')}` }), p.name))); dye();
+  fill($('parts'), h('header', {}, h('h2', {}, 'Components'), h('input', { type: 'search', placeholder: 'Find a component', 'aria-label': 'Find a component', oninput: e => { query = e.target.value; draw(); } })), list, paints);
   function sync() { eyes.forEach(f => f()); for (const b of list.querySelectorAll('[data-group]')) { const on = app.solo?.group === b.dataset.group; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Show everything' : 'Isolate group'; } }
   function mark(id) { for (const k in rows) rows[k].classList.toggle('on', k === id); const r = rows[id]; if (!r?.isConnected) return; r.closest('details').open = true; r.scrollIntoView({ block: 'nearest' }); }
   return { draw, sync, mark };

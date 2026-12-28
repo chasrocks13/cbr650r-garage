@@ -419,7 +419,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   function samples(id) { const out = [], v = new THREE.Vector3(); for (const o of of(id)) o.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < 5; i++) out.push(m.localToWorld(v.fromBufferAttribute(p, Math.floor((i + .5) / 5 * p.count))).clone()); }); const gap = Math.max(1, out.length / 10); return out.filter((_, i) => i % gap < 1); }
   // the clearest side to see a part from, and what still has to go see-through
   function vantage(id) {
-    const a = middle[id], r = Math.min(20, Math.max(2.6, size[id] * 1.8)), now = camera.position.clone().sub(controls.target).normalize(), pts = samples(id), list = solid(); let best = null;
+    const a = middle[id], r = Math.min(20, Math.max(2.6, size[id] * 1.8) * Math.max(1, .9 / camera.aspect)), now = camera.position.clone().sub(controls.target).normalize(), pts = samples(id), list = solid(); let best = null;
     for (const d of [now, V([0, 1, .7]), V([.8, .8, .6]), V([-.8, .8, .6]), V([.4, .1, 1]), V([.3, -.8, .7]), V([-.6, -.7, .4]), V([1, .15, 0]), V([-1, .15, 0]), V([.3, .4, -1])]) {
       const dir = d.clone().normalize(), p = a.clone().addScaledVector(dir, r), block = new Map(); let seen = 0;
       for (const q of pts) {
