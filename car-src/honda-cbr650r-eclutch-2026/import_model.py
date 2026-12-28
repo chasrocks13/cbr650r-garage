@@ -327,7 +327,7 @@ _disc = bpy.data.materials['Material.010'].node_tree.nodes                 # the
 _disc['Principled BSDF'].inputs['Roughness'].default_value = .5
 for _n in _disc:
     if _n.type == 'TEX_IMAGE':
-        _px = np.array(_n.image.pixels[:]).reshape(-1, 4); _px[:, :3] *= .45
+        _px = np.array(_n.image.pixels[:]).reshape(-1, 4); _px[:, :3] *= .75
         _n.image.pixels[:] = _px.ravel(); _n.image.pack()
 CHANGE = {
     ('Material.006', ''): look('paint', (.25, .002, .004), .3, .36, 1.), ('Material.003', ''): look('seam', (.03, .03, .03), 0, .8), ('Material.004', ''): bpy.data.materials['seam'],
