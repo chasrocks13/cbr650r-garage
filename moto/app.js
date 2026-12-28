@@ -1,13 +1,15 @@
 // The motorcycle garage: the 3D view, the component browser and the sections. The 3D engine, the data format and the storage are those of the car app in js/.
 import { car, parts, areas, files, first, pathsFile, shown } from '../js/car.js';
 import { createViewer } from '../js/viewer.js';
-import { THREE } from '../js/scene.js';
 import { $, h, fill, icon, badge } from './ui.js';
 import { browser } from './browser.js';
 import { guides } from './guides.js';
 import { garage } from './garage.js';
 import { assistant } from './assistant.js';
 import { library } from './library.js';
+import { studio, sharpen } from './studio.js';
+import { prepare } from './livery.js';
+import * as look from '../cars/honda-cbr650r-eclutch-2026/data/livery.js';
 import { store, connect } from '../js/saved.js';
 
 const extra = n => import(`../${shown.at}data/${n}.js`).then(m => m.default);
@@ -39,19 +41,14 @@ app.setExterior = m => { app.exterior = m; app.view.stripBody(m === 'off'); app.
 
 // ---- the paint: every panel with the material `paint` gets the color
 app.paint = store.get('paint') || bike.paints[0].id;
+let ground = null, sharper = null;
+let graphics = null; // draws the factory graphics, once the parts are there
 const paint = id => {
   const p = bike.paints.find(q => q.id === id) || bike.paints[0]; app.paint = p.id;
   for (const o of Object.values(app.view.debug.nodes)) for (const m of o.meshes || []) for (const t of [m.userData.base, m.userData.skin]) if (t?.name === 'paint') { t.color.setHex(p.color); t.roughness = p.rough; t.metalness = p.metal; if ('clearcoat' in t) t.clearcoat = p.id === 'red' ? 1 : .15; }
-  app.view.refresh();
+  graphics?.(p.id); app.view.refresh();
 };
 app.setPaint = id => { paint(id); store.set('paint', app.paint); };
-
-// ---- black parts on a dark ground: soft lamps that go with the camera, so that the engine can be read from every side
-function lamps() {
-  let scene = Object.values(app.view.debug.nodes)[0]; while (scene.parent) scene = scene.parent; scene.environmentIntensity = 1.05;
-  const cam = app.view.debug.camera; if (!cam.parent) scene.add(cam);
-  for (const [x, y, k] of [[-14, 9, 1.7], [15, 4, 1.3], [0, -8, .6]]) { const l = new THREE.DirectionalLight(0xffffff, k); l.position.set(x, y, 6); l.target.position.set(0, 0, -20); cam.add(l, l.target); }
-}
 
 // ---- cameras
 const HOME = [.92, .36, .82], LOOKS = [['Left', [1, .06, 0]], ['Right', [-1, .06, 0]], ['Front', [0, .1, 1]], ['Rear', [0, .16, -1]], ['Top', [.001, 1, .02]], ['3/4', HOME]];
@@ -134,8 +131,8 @@ try {
   app.view = await createViewer($('gl'), { paths: await (await fetch(pathsFile)).json(), parts, areas, files, absent: id => !!parts[id].spare, resting: rest,
     onPick: (id, point) => { if (id) app.select(id, point); else app.select(null, null, true); },
     onHover: (id, x, y) => { tip.hidden = !id || phone.matches; if (id) { tip.textContent = parts[id].name; tip.style.transform = `translate(${x + 14}px,${y + 14}px)`; } },
-    onFrame: o => { if (app.step?.part && o) { tag.style.transform = `translate(${o.x * innerWidth}px,${o.y * innerHeight}px)`; tag.classList.toggle('gone', !o.seen); } } });
-  await Promise.all(first.map(f => app.view.add(f))); lamps(); paint(app.paint); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
+    onFrame: o => { sharper?.(); if (ground) ground.visible = !app.step && !app.selected && !app.explode; if (app.step?.part && o) { tag.style.transform = `translate(${o.x * innerWidth}px,${o.y * innerHeight}px)`; tag.classList.toggle('gone', !o.seen); } } });
+  await Promise.all(first.map(f => app.view.add(f))); ground = studio(app.view.debug); sharper = sharpen(app.view.debug); graphics = prepare(app.view.debug.nodes, look, Object.fromEntries(bike.paints.map(p => [p.id, p.color])), phone.matches ? 1280 : 2048); paint(app.paint); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
   parts_.draw(); drawTools(); $('load').hidden = true; route(); document.body.dataset.ready = '1';
 } catch (e) { console.error(e); $('load').textContent = 'The 3D view didn’t load. Your browser needs WebGL. Reload the page to try again.'; route(); }
 connect(synced);

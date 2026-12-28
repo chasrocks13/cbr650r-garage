@@ -5,7 +5,7 @@
 ## Where the shapes come from
 
 - **Most of the bike**: ["Honda CBR650R" by VTX](https://sketchfab.com/3d-models/honda-cbr650r-b9ec190f902d4180aa527659af3f5089) on Sketchfab, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Name the author, no commercial use, same license for changes. So `cars/honda-cbr650r-eclutch-2026/model/` has that license too, not the one of the code.
-- **What we changed**: scaled, cut into named parts, second wheel set dropped, carbon panels painted, red lamps and seams made plain, engine castings lightened, stand-ins added.
+- **What we changed**: scaled, cut into named parts, second wheel set dropped, carbon panels painted, the factory graphics drawn on in the app (`data/livery.js`, after press pictures), red lamps and seams made plain, engine castings lightened, stand-ins added.
 - **Stand-ins** from `build.py`: the E-Clutch unit, battery, air filter, fuse box, ECU, connectors, axle, front sprocket, frame sliders, tail tidy and all fasteners. Shape, place and number are guesses. `standins` in `data/list.js` names them.
 
 The model has no year and no E-Clutch. Scaled to the published wheelbase, its length (213 cm) and tires (radius 301 and 314 mm) agree with the published 212.9 cm, 120/70-17 and 180/55-17. Everything else about it is unverified.

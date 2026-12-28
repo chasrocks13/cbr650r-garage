@@ -65,3 +65,5 @@ dialog{width:min(30rem,90vw);background:#22252b;color:var(--ink);border:1px soli
 .paints { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-top: 1px solid rgb(255 255 255 / .08); }
 .paints button { flex: 1 1 100%; display: flex; align-items: center; gap: 7px; font-size: 12px; text-align: left; }
 .paints i { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .35); }
+/* blurring what is behind the panels costs phones too much */
+@media (max-width:600px){.glass{background:#1a1d21f2;backdrop-filter:none;-webkit-backdrop-filter:none}}

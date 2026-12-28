@@ -12,6 +12,7 @@ export default {
   engineJack: { name: 'Jack with a wide pad or wood block' },
   tray: { name: 'Parts tray with labels' },
   phone: { name: 'Phone or camera' },
+  zipTies: { name: 'Small zip ties' },
   chainBrush: { name: 'Soft chain brush, no wire' },
   ...Object.fromEntries(use.map(id => [id, known[id]])),
 };
