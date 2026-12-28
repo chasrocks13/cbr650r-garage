@@ -41,10 +41,10 @@ const L = side('left', 'left'), R = side('right', 'right');
 const ready = (name, safety, ...steps) => ({ name, safety, steps });
 const park = { part: 'side_stand', do: 'Park on firm, level ground on the side stand. Turn the ignition off and take the key out.', tools: [], ref: 'general' };
 const slider = (s, name) => ({ name: `${name[0].toUpperCase() + name.slice(1)} slider`, safety: ['engineMount'], steps: [
-  { part: `engine_mount_front_${s}`, do: `Find the engine mount that your kit names on the ${name}. The front one is shown as an example.`, tools: ['flashlight'], ref: 'evotech', seeThrough: [`side_fairing_${s}`] },
+  { part: `engine_mount_front_${s}`, do: `Find the bolt that the slider replaces on the ${name}. The front engine mount is shown as an example.`, tools: ['flashlight'], specs: [['Which bolt', 'Needs verification', 'check']], ref: 'psler', seeThrough: [`side_fairing_${s}`] },
   off(`engine_mount_front_${s}`, `Remove this one engine mount bolt on the ${name}.`, { tools: ['sockets?', 'ratchet'], specs: [['Size', 'Needs verification', 'check']], ref: 'evotech', seeThrough: [`side_fairing_${s}`], stuck: ['If it binds, raise or lower the jack a little. Don’t hammer it.'] }),
   on(`frame_slider_${s}`, `Hold the ${name} slider in place with the spacers and washers of the kit.`, { tools: [], ref: 'evotech', stuck: ['Left and right spacers and bolts can differ.'] }),
-  on(`frame_slider_bolt_${s}`, `Start the kit’s bolt by hand, then tighten it.`, { tools: ['hexKeys?', 'torqueFt'], specs: MOUNT, ref: 'evotech', stuck: ['If the kit’s sheet gives its own torque, go by the sheet.', 'If it doesn’t turn in by hand, take it out and line the hole up again.'] }),
+  on(`frame_slider_bolt_${s}`, `Start the kit’s bolt by hand, then tighten it.`, { tools: ['hexKeys?', 'torqueFt'], specs: MOUNT, ref: 'evotech', stuck: ['If PSLER gives you its own torque, go by that.', 'If it doesn’t turn in by hand, take it out and line the hole up again.'] }),
 ] });
 
 export default {
@@ -53,7 +53,7 @@ export default {
   readyChain: ready('Get ready', ['off', 'fingers', 'oilTire'], { part: 'side_stand', do: 'Shift into Neutral and turn the ignition off. Park on level ground.', tools: [], ref: 'om2025' }, { part: 'drive_chain', do: 'Look at the whole chain and both sprockets for damage, rust and stiff links.', tools: ['flashlight'], ref: 'om2025', specs: [['Factory chain', 'DID 525V11 or RK 525KRW2', null, 'om2025'], ['Sprockets', '15 and 42 teeth', null, 'spec2026']] }),
   readyFuel: ready('Get ready', ['fuel', 'off', 'hot'], park, photo),
   readyBody: ready('Get ready', ['stable', 'off', 'hot'], park, photo),
-  readyMount: ready('Get ready', ['stable', 'engineMount', 'hot'], { do: 'Read your kit’s sheet from start to end and lay its parts out by side.', tools: ['tray'], ref: 'general' }, { part: 'oil_pan', do: 'Hold the bike upright and take the weight of the engine with the jack, without lifting the bike.', tools: ['paddock', 'engineJack', 'helper'], ref: 'general', stuck: ['Spread the load with wood. The oil pan is thin.', 'A safe lifting point for this bike needs verification.'], far: 1.3 }),
+  readyMount: ready('Get ready', ['stable', 'engineMount', 'hot'], { do: 'Lay the slider parts out by side. Hold each new bolt next to the bolt it replaces.', tools: ['tray', 'ruler'], specs: [['Has to match', 'Diameter, thread pitch and depth in the engine', 'check']], ref: 'psler', stuck: ['PSLER includes no instructions. If a bolt or side is unclear, ask the seller before you take anything apart.', 'Left and right bolts and spacers can differ.'] }, { part: 'oil_pan', do: 'Hold the bike upright and take the weight of the engine with the jack, without lifting the bike.', tools: ['paddock', 'engineJack', 'helper'], ref: 'general', stuck: ['Spread the load with wood. The oil pan is thin.', 'A safe lifting point for this bike needs verification.'], far: 1.3 }),
 
   drainOil: { name: 'Drain the oil', safety: ['oilHot'], steps: [
     off('oil_filler_cap', 'Unscrew the oil fill cap with its dipstick.', { tools: [], ref: 'general' }),
@@ -184,14 +184,16 @@ export default {
     off('rear_fender', 'Lower the fender with its wires, plate holder and signals.', { with: ['license_plate_bracket', 'license_plate_light', 'rear_turn_signal_left', 'rear_turn_signal_right'], tools: ['helper'] }),
   ] },
   tidyOn: { name: 'Fit the tail tidy', safety: ['lights'], steps: [
-    { do: 'On the bench, move the signals, the plate light and the plate to the tail tidy as its sheet shows.', tools: ['wrenches?', 'hexKeys?'], ref: 'rg', stuck: ['Keep all stock parts together in a bag. You may want them for an inspection or a sale.'] },
-    on('tail_tidy', 'Hold the tail tidy in place and thread the wires up through it.', { with: ['license_plate_light', 'rear_turn_signal_left', 'rear_turn_signal_right'], tools: ['helper'], ref: 'rg', stuck: ['Keep the wires away from the tire and sharp edges.'] }),
-    reset('rear_fender', 'Start all bolts by hand, line the plate up, then tighten them.', { seeThrough: ['tail_tidy', 'tail_cowl_left', 'subframe'], tools: ['hexKeys?', 'sockets?'], specs: [['Torque', 'Needs verification: see the kit’s sheet', 'check', 'rg']] }),
-    on('rear_signal_connectors', 'Plug the lights in by your marks.', { tools: [], ref: 'general' }, 1),
+    { do: 'On the bench, take both stock turn signals off the old fender. Label them left and right.', tools: ['wrenches?', 'paintMarker', 'phone'], ref: 'general', stuck: ['Photograph how each wire runs, and keep every rubber, spacer and nut.', 'Pull the wires out with their plugs on. Don’t cut them off the signals.'] },
+    { do: 'Hold a stock signal in the hole of the tail tidy. It has to sit flat and not turn.', tools: ['ruler'], specs: [['Stock signals fit this bracket', 'Needs verification', 'check']], ref: 'general', stuck: ['Your version of the kit is sold with its own signals. The seller lists another version for the stock ones, so the holes may differ.', 'If they don’t fit, ask the seller for the stock-signal bracket or adapters.'] },
+    { do: 'Fit the stock signals, the kit’s plate light and your plate to the tail tidy.', tools: ['wrenches?', 'hexKeys?'], ref: 'general', stuck: ['Keep all stock parts together in a bag. You may want them for an inspection or a sale.'] },
+    on('tail_tidy', 'Hold the tail tidy in place and thread the wires up through it.', { with: ['license_plate_light', 'rear_turn_signal_left', 'rear_turn_signal_right'], tools: ['helper'], ref: 'kibernix', stuck: ['Keep the wires away from the tire and sharp edges.'] }),
+    reset('rear_fender', 'Start all bolts by hand, line the plate up, then tighten them.', { seeThrough: ['tail_tidy', 'tail_cowl_left', 'subframe'], tools: ['hexKeys?', 'sockets?'], specs: [['Torque', 'Needs verification: ask the seller', 'check', 'kibernix']] }),
+    on('rear_signal_connectors', 'Plug the stock signals into the bike’s own plugs, and the plate light into the kit’s harness.', { tools: ['multimeter'], specs: [['Wire colors', 'Needs verification', 'check']], ref: 'general', stuck: ['If the plate light can’t join in without the kit’s signals, change the kit’s harness, never the bike’s plugs.', 'Any joint needs solder or a sealed crimp, and heat shrink. Test it before you close the tail.', 'Turn the ignition off before you plug or unplug anything.'] }, 1),
   ] },
   seatsOn: { name: 'Close the tail', steps: [on('passenger_seat', 'Slide in the tabs of the rear seat and push its back edge down until it locks. Pull it up lightly to test it.', { tools: [], ref: 'om2025' })] },
   tailCheck: { name: 'Check', safety: ['lights'], steps: [
-    { part: 'tail_light', do: 'Test the tail light, brake light, both signals and the plate light.', tools: ['helper'], ref: 'general' },
+    { part: 'tail_light', do: 'Test the tail light, brake light, both signals and the plate light.', tools: ['helper'], ref: 'general', stuck: ['A signal blinks fast or not at all: check its plug first, then ask the seller.'] },
     { part: 'rear_tire', do: 'Push the tail down hard. The tire may not touch the plate or the wires.', tools: ['helper'], ref: 'general' },
   ] },
 };
