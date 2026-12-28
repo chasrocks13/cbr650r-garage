@@ -18,3 +18,9 @@ model-src/built/
 *.heic
 *.jpg
 *.jpeg
+
+# the owner's scans, photos, manuals and records. Only the folders and their README are kept
+/private/**
+!/private/**/
+!/private/README.md
+!/private/**/.gitkeep

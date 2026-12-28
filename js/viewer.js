@@ -112,7 +112,8 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   // screws, clamps and covers go faint with the part they sit on
   const sits = {}; for (const id in parts) for (const k of kit(id)) if (k !== id) sits[k] ??= id;
   const withIt = (set, n) => { const k = lot(n), r = k.endsWith('_r') ? '_r' : ''; if (set.has(k)) return true; for (let id = sits[owner[n]], i = 0; id && i < 4; id = sits[id], i++) if (set.has(id + r) || set.has(id)) return true; return false; };
-  const faint = n => !mine(n) && (withIt(veil, n) || !need.has(n) && (lone() ? !stay.has(n) : withIt(auto, n)));
+  let clearShell = false; // the body stays on, but only as glass
+  const faint = n => !mine(n) && (clearShell && shell.has(n) && !need.has(n) && !stay.has(n) || withIt(veil, n) || !need.has(n) && (lone() ? !stay.has(n) : withIt(auto, n)));
   // the body around the car: what the files marked `shell` hold, and whatever is held only by that. A part of such a file with `area: 'cabin'` sits inside, like the mirror switch.
   const outside = id => !!files[parts[id]?.file]?.shell && parts[id].area !== 'cabin';
   const onShell = (id, seen = []) => { const by = [sits[id], ...parts[id]?.on || []].filter(k => k && !seen.includes(k)); return outside(id) || by.length > 0 && by.every(k => onShell(k, [...seen, id])); };
@@ -325,23 +326,29 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     else if (id && of(id).some(o => o.visible)) { const a = (sel ? sel.spot.clone() : dim.visible && !step.label ? dim.position.clone().sub(shift) : step?.label ? W(step.label, step.part) : (parts[id].anchor ? W(parts[id].anchor, id) : middle[id].clone())).applyMatrix4(sel?.at || dim.visible && !step.label ? new THREE.Matrix4() : carry(id, t)).add(shift).project(camera); out = { x: (a.x + 1) / 2, y: (1 - a.y) / 2, seen: a.z < 1 && !sel?.lost }; }
     onFrame?.(out);
   }
-  new ResizeObserver(() => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = 3; if ((last?.wide || last?.fit) && !moved && !sel?.linked) { const [p, a] = place(last); if (fly) fly.p1 = p; else { camera.position.copy(p); controls.target.copy(a); } } draw(performance.now() / 1000, true); }).observe(canvas);
+  new ResizeObserver(() => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens(); dirty = 3; if ((last?.wide || last?.fit) && !moved && !sel?.linked) { const [p, a] = place(last); if (fly) fly.p1 = p; else { camera.position.copy(p); controls.target.copy(a); } } draw(performance.now() / 1000, true); }).observe(canvas);
   document.addEventListener('visibilitychange', () => { const was = running; running = !document.hidden; if (running && !was) { dirty = 3; requestAnimationFrame(frame); } });
   requestAnimationFrame(frame);
 
   prepare(); renderer.compile(new THREE.Mesh(new THREE.PlaneGeometry(), glass), camera, scene);
 
+  // panels that float over the view: the car is centered in what they leave free. All 0 for a page whose panels stand beside the view
+  let pads = { left: 0, right: 0, top: 0, bottom: 0 };
+  const room = () => ({ w: Math.max(.2, 1 - (pads.left + pads.right) / (canvas.clientWidth || 1)), h: Math.max(.2, 1 - (pads.top + pads.bottom) / (canvas.clientHeight || 1)) });
+  const lens = () => { const w = canvas.clientWidth, h = canvas.clientHeight, x = (pads.right - pads.left) / 2, y = (pads.bottom - pads.top) / 2; if (x || y) camera.setViewOffset(w, h, x, y, w, h); else if (camera.view?.enabled) camera.clearViewOffset(); };
+  function setPads(p) { pads = { ...pads, ...p }; lens(); dirty = 3; if (last && !moved && !sel) go(last); }
+
   // `wide` views are pulled back on narrow screens so the whole bay stays in frame
   let last = null;
   // the nearest place, looking along `look`, from which all of `fit` is in the picture
   function around(v) {
-    const z = V(v.look).normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), ky = Math.tan(camera.fov * Math.PI / 360) * .86, kx = ky * camera.aspect, q = new THREE.Vector3(), L = [-1, -1, -1, -1].map(() => -Infinity);
+    const z = V(v.look).normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), { w: rw, h: rh } = room(), k0 = Math.tan(camera.fov * Math.PI / 360) * .86 / (v.spread || 1), ky = k0 * rh, kx = k0 * camera.aspect * rw, q = new THREE.Vector3(), L = [-1, -1, -1, -1].map(() => -Infinity);
     for (const n of v.fit) for (const c of nodes[n] ? cloudsOf(nodes[n]) : []) for (let i = 0; i < c.n; i++) { q.fromArray(c.p, i * 3); const a = q.dot(x), b = q.dot(y), d = q.dot(z); [d + a / kx, d - a / kx, d + b / ky, d - b / ky].forEach((w, j) => { L[j] = Math.max(L[j], w); }); }
     const d = Math.max((L[0] + L[1]) / 2, (L[2] + L[3]) / 2), a = (L[0] - L[1]) * kx / 2, b = (L[2] - L[3]) * ky / 2, p = new THREE.Vector3().addScaledVector(x, a).addScaledVector(y, b).addScaledVector(z, d); let mid = 0, k = 0;
     for (const n of v.fit) if (nodes[n]) { mid += new THREE.Box3().setFromObject(nodes[n]).getCenter(q).dot(z); k++; }
     return [p, p.clone().addScaledVector(z, mid / Math.max(1, k) - d)];
   }
-  const place = v => { if (v.fit) { if (v.fit.length) return around(v); v = areas.car.view; } const a = v.flip ? new THREE.Vector3(-v.at[0], v.at[1], v.at[2]) : V(v.at), p = v.flip ? new THREE.Vector3(-v.from[0], v.from[1], v.from[2]) : V(v.from); if (v.wide) p.sub(a).multiplyScalar(Math.max(1, 1.3 / camera.aspect)).add(a); return [p, a]; };
+  const place = v => { if (v.fit) { if (v.fit.length) return around(v); v = areas.car.view; } const a = v.flip ? new THREE.Vector3(-v.at[0], v.at[1], v.at[2]) : V(v.at), p = v.flip ? new THREE.Vector3(-v.from[0], v.from[1], v.from[2]) : V(v.from); const { w, h } = room(); if (v.wide) p.sub(a).multiplyScalar(Math.max(1, 1.3 / camera.aspect)).add(a); if (w < 1 || h < 1) p.sub(a).multiplyScalar(1 / Math.min(h, w * Math.max(1, camera.aspect))).add(a); return [p, a]; };
   function go(v, now) { last = v; moved = roamed = false; look = true; const [p, a] = place(v); if (now) { camera.position.copy(p); controls.target.copy(a); dirty = 3; return; } flight(p, a); }
 
   function reset(off, keep, rest = resting()) { look = fresh = true; letGo(); idle = rest; held = { ...idle, ...keep }; away = off; step = focus = sel = null; ghosts = []; trace = null; web = false; if (iso) { iso = null; past = past.map(([h]) => [h, null]).filter(([h], i, all) => h !== (all[i + 1]?.[0] ?? hidden)); onPeel?.(); } }
@@ -468,13 +475,14 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     refresh() { if (!step && !focus) { idle = resting(); held = { ...idle }; restPose(); stale = true; dirty = 3; } settle(); look = true; }, // other parts are on the car now
     undo() { if (past.length) [hidden, iso] = past.pop(); undone(); },
     showAll() { if (!hidden.length && !iso) return; hidden = []; iso = null; past = []; undone(); },
-    stripBody(on) { bare = on; settle(); look = true; }, hasBody: () => shell.size > 0 && !onBody(), stripped, inBody: id => list(id).some(n => shell.has(n)),
+    stripBody(on) { bare = on; settle(); look = true; }, glassBody(on) { clearShell = on; settle(); look = true; }, hasBody: () => shell.size > 0 && !onBody(), stripped, inBody: id => list(id).some(n => shell.has(n)),
     isHidden: id => parts[id].nodes.every(n => gone.has(n)), isolated: () => iso, needed: id => !sel || sel.id !== id ? false : list(id).some(n => need.has(n)), peeled: () => hidden.length > 0 || !!iso,
     zoomTo: frameUp, inset(px) { cover = canvas.clientWidth ? px / canvas.clientWidth : 0; },
     hasHood: () => [...lid].some(n => nodes[n]) && !lidOff() && !stripped(), raised: () => !!raise.to, raiseHood(on) { raise.to = on ? 1 : 0; look = true; dirty = 3; settle(); },
     hold() { moved = true; }, // no more fitting the car into the picture while the rest of it loads
     largest, inSight,
     recentre() { if (last) go(last); },
+    pads: setPads, look: v => go({ get fit() { return Object.keys(nodes).filter(n => nodes[n].visible); }, ...v }), sizeOf: id => size[id],
     debug: { of, draw, pick, sweep, at: hitNode, cloudsOf, solid, faint, auto, veil, state: () => ({ pre, sel, fly, body, lit, plain, moving: moving.size }), ray, middle, size, camera, controls, renderer, nodes, stop() { running = false; }, start() { running = true; requestAnimationFrame(frame); }, set(t) { if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.a1); fly = null; } t0 = 1000 - t; draw(1000, true); } },
   };
 }
