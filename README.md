@@ -26,8 +26,9 @@ Then open http://localhost:8000/moto.html. To use a phone on the same Wi-Fi, add
 | Where it stands | Guides |
 |---|---|
 | From Honda’s 2026 owner’s manual | Chain cleaning, battery |
+| From the maker’s fitting video | Frame sliders |
 | Partly verified | Oil and filter, chain adjustment |
-| Outline only | Air filter, fairings, mirrors, front turn signals, frame sliders, tail tidy |
+| Outline only | Air filter, fairings, mirrors, front turn signals, tail tidy |
 
 ## Built on Garage
 

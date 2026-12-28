@@ -7,8 +7,8 @@ const bolts = base => ids(p => p.on === base), scale = (v, k) => v.map(x => +(x 
 const path = (id, far) => { const p = part[id]; return p.axis ? [scale(unit(p.axis), .7), scale(unit(p.axis), 1.2)] : [scale(unit(p.out), .5), scale(unit(p.out), far)]; };
 const GUESS = 'The 3D motion is an estimate. Feel for hooks and clips, never force it.', CHECK = [['Torque', 'Needs verification for 2026', 'check']], HAND = [['Torque', 'Needs verification. Snug, by hand until then', 'check']];
 const mine = v => ['Torque', v, 'check', 'mine']; // a value the owner sent, without a document behind it yet
-// both from the install video of a 2024 E-Clutch bike with the owner's EvoTech brackets
-const FRONT = ['Torque', '44 ft-lb (59 N·m)', 'check', 'video'], REAR = ['Torque', '29 ft-lb (39 N·m)', 'check', 'video'];
+// from EvoTech's own fitting video of the kit
+const evo = (nm, ft) => ['Torque', `${ft} ft-lb (${nm} N·m)`, null, 'evovideo'], FRONT = evo(59, 44), REAR = evo(39, 29), SLIDER = evo(30, 22);
 // take a part (or several that go together) off, or put it back on
 const off = (id, text, o = {}, far = 3) => { const all = [id, ...(o.with || [])]; return { part: id, do: text, motion: { kind: 'pull', out: path(id, far) }, removes: all, dir: part[id].axis ? undefined : GUESS, ...o }; };
 const on = (id, text, o = {}, far = 3) => { const all = [id, ...(o.with || [])]; return { part: id, do: text, motion: { kind: 'fit', out: path(id, far) }, fits: all, ...o }; };
@@ -21,10 +21,10 @@ const side = (s, name) => ({
   off: { name: `Take off the ${name} fairings`, safety: ['fan'], steps: [
     set(`inner_panel_${s}`, `Remove the fasteners of the ${name} inner panel.`, { seeThrough: over, tools: ['hexKeys?', 'trimTool', 'tray'], specs: [size] }),
     off(`inner_panel_${s}`, `Lift off the ${name} inner panel.`, { tools: [] }),
-    set(`side_fairing_${s}`, `Remove the fasteners of the ${name} side fairing. Hold the panel as the last one comes out.`, { tools: hex, specs: [size], ref: 'forum', stuck: ['Lengths can differ. Lay the bolts out in the shape of the panel.', 'The model shows five. Count yours.'] }),
+    set(`side_fairing_${s}`, `Remove the fasteners of the ${name} side fairing. Hold the panel as the last one comes out.`, { tools: hex, specs: [size], ref: 'forum', stuck: ['EvoTech’s video shows one screw below the rear tip, one on top beside the tank, and clips inside the nose behind the fork.', 'Lengths can differ. Lay the bolts out in the shape of the panel.', 'The model shows five. Count yours.'] }),
     off(`front_turn_signal_connector_${s}`, `Pull the panel out a little and unplug the ${name} turn signal.`, { seeThrough: inside(s), tools: [], ref: 'forum', stuck: ['Press the tab and pull on the plug, not on the wires.'] }, 1),
     off(`side_fairing_${s}`, `Take the ${name} side fairing off with its turn signal.`, { with: [`front_turn_signal_${s}`, `front_turn_signal_nut_${s}`], tools: ['blanket'], ref: 'forum', stuck: ['Lay it on the blanket, painted side up.'] }),
-    set(`lower_fairing_${s}`, `Remove the fasteners of the ${name} lower fairing.`, { tools: ['hexKeys?', 'trimTool', 'tray'], specs: [size], ref: 'forum', stuck: ['Owners report push pins at the lower front, near the exhaust.'] }),
+    set(`lower_fairing_${s}`, `Remove the fasteners of the ${name} lower fairing.`, { tools: ['hexKeys?', 'trimTool', 'tray'], specs: [size], ref: 'evovideo', stuck: ['EvoTech’s video shows clips under the front and beside the headers, a screw by the footpeg and one beside the engine cover.'] }),
     off(`lower_fairing_${s}`, `Take off the ${name} lower fairing.`, { tools: ['blanket'] }),
   ] },
   on: { name: `Put the ${name} fairings back`, steps: [
@@ -40,14 +40,20 @@ const side = (s, name) => ({
 const L = side('left', 'left'), R = side('right', 'right');
 const ready = (name, safety, ...steps) => ({ name, safety, steps });
 const park = { part: 'side_stand', do: 'Park on firm, level ground on the side stand. Turn the ignition off and take the key out.', tools: [], ref: 'general' };
-const slider = (s, name) => { const seeThrough = [`side_fairing_${s}`]; return { name: `${name[0].toUpperCase() + name.slice(1)} side`, safety: ['engineMount'], steps: [
-  { part: `engine_mount_front_${s}`, do: `Find the front and the rear engine bolt that hold the EvoTech bracket on the ${name}.`, tools: ['flashlight'], ref: 'video', seeThrough, stuck: ['Look at the video for the rear one. The 3D model only shows the front one, and its place is a guess.'] },
-  off(`engine_mount_front_${s}`, `Take the engine bolts of the ${name} bracket out, in the order of EvoTech’s sheet.`, { tools: ['sockets?', 'ratchet'], specs: [['Order and sizes', 'Needs verification: EvoTech’s sheet', 'check']], ref: 'evotech', seeThrough, stuck: ['If one binds, raise or lower the jack a little. Don’t hammer it.', 'Keep the stock bolts.'] }),
-  { part: `engine_hanger_${s}`, do: 'Hold the bracket in place and start both bolts by hand.', tools: ['hexKeys?'], ref: 'evotech', seeThrough, stuck: ['If a bolt doesn’t turn in by hand, take it out and line the hole up again.', 'Left and right brackets, spacers and bolts can differ.'] },
-  on(`engine_mount_front_${s}`, 'Tighten the front engine bolt.', { tools: ['hexKeys?', 'torqueFt'], specs: [FRONT], ref: 'video', seeThrough }),
-  { part: `engine_hanger_${s}`, do: 'Tighten the rear engine bolt.', tools: ['hexKeys?', 'torqueFt'], specs: [REAR], ref: 'video', seeThrough, stuck: ['It gets less than the front bolt. Set the wrench again.', 'Ask a Honda dealer for the 2026 value first.'] },
-  on(`frame_slider_${s}`, `Fit the ${name} slider to the bracket with its bolt.`, { with: [`frame_slider_bolt_${s}`], tools: ['hexKeys?', 'torqueFt'], specs: [['Torque', 'Needs verification: EvoTech’s sheet', 'check', 'evotech']], ref: 'evotech' }),
+const slider = (s, name, front, rear) => { const o = { ref: 'evovideo', seeThrough: [`side_fairing_${s}`, `lower_fairing_${s}`] }, bolt = v => ['Bolt', v, null, 'evovideo']; return { name: `Fit the ${name} bracket`, safety: ['engineMount'], steps: [
+  off(`engine_mount_front_${s}`, `Have a helper hold the loose panel away. Take out the front engine bolt on the ${name}.`, { ...o, tools: ['helper', 'sockets?', 'ratchet'], stuck: ['It is low at the front of the engine, beside the end of the radiator hose. Its place in the 3D model is a guess.', 'If it binds, raise or lower the jack a little. Don’t hammer it.'] }),
+  off(`engine_mount_upper_rear_${s}`, `Take out the rear engine bolt on the ${name}.`, { ...o, tools: ['hexKeys?', 'ratchet'], stuck: ['It is behind the cylinders, at the end of the arm that comes down from the frame. Its place in the 3D model is a guess.', 'Keep both stock bolts.'] }),
+  { ...o, part: `engine_hanger_${s}`, do: `Hold the ${name} bracket in place and start its front bolt by hand.`, tools: ['helper'], specs: [bolt(front)], stuck: ['If it doesn’t turn in by hand, take it out and line the hole up again.', 'The model doesn’t show the bracket.'] },
+  on(`engine_mount_upper_rear_${s}`, `Put the ${name} rear frame spacer between the bracket and the frame arm. Start the rear bolt by hand.`, { ...o, tools: [], specs: [bolt(rear)] }),
+  on(`engine_mount_front_${s}`, 'Turn the front bolt in with the ratchet until the bracket sits flat.', { ...o, tools: ['hexKeys?', 'ratchet'], stuck: ['Not to its torque yet. The rear bolt goes first.'] }),
+  { ...o, part: `engine_mount_upper_rear_${s}`, do: 'Tighten the rear engine bolt first.', tools: ['hexKeys?', 'torqueFt'], specs: [REAR] },
+  { ...o, part: `engine_mount_front_${s}`, do: 'Tighten the front engine bolt.', tools: ['helper', 'hexKeys?', 'torqueFt'], specs: [FRONT], stuck: ['It gets more than the rear bolt. Set the wrench again.'] },
+  { ...o, seeThrough: [], part: `side_fairing_${s}`, do: `Hook the edges of the ${name} side fairing back in.`, tools: [] },
 ] }; };
+const both = (id, text, o = {}) => ({ part: id + '_right', with: [id + '_left'], do: text, ref: 'evovideo', ...o });
+const build = (s, name, bolt, long) => [
+  { part: `frame_slider_${s}`, do: `Build the ${name} slider: washer onto its spacer, spacer into the back of the slider, bolt with its metal washer through the front.`, tools: [], specs: [['Bolt', bolt, null, 'evovideo'], ['Spacer', long, null, 'evovideo']], ref: 'evovideo', seeThrough: [] },
+  on(`frame_slider_${s}`, `Screw the ${name} slider into the bracket by hand, then tighten it.`, { with: [`frame_slider_bolt_${s}`], tools: ['hexKeys?', 'torqueFt'], specs: [SLIDER], ref: 'evovideo' })];;
 
 export default {
   readyOff: ready('Get ready', ['stable', 'off'], park, photo),
@@ -55,7 +61,7 @@ export default {
   readyChain: ready('Get ready', ['off', 'fingers', 'oilTire'], { part: 'side_stand', do: 'Shift into Neutral and turn the ignition off. Park on level ground.', tools: [], ref: 'om2026' }, { part: 'drive_chain', do: 'Look at the whole chain and both sprockets for damage, rust and stiff links.', tools: ['flashlight'], ref: 'om2026', specs: [['Factory chain', 'DID 525V11 or RK 525KRW2', null, 'om2026'], ['Sprockets', '15 and 42 teeth', null, 'spec2026']] }),
   readyFuel: ready('Get ready', ['fuel', 'off', 'hot'], park, photo),
   readyBody: ready('Get ready', ['stable', 'off', 'hot'], park, photo),
-  readyMount: ready('Get ready', ['stable', 'engineMount', 'hot'], { do: 'Lay the EvoTech parts out by side and check them against EvoTech’s sheet for the 2024 and later bike.', tools: ['tray'], ref: 'evotech', stuck: ['The sheet is a free download on the product page. The kit for 2019 to 2023 bikes is a different one.'] }, { part: 'oil_pan', do: 'Hold the bike upright and take the weight of the engine with the jack, without lifting the bike.', tools: ['paddock', 'engineJack', 'helper'], ref: 'general', stuck: ['Spread the load with wood. The oil pan is thin.', 'A safe lifting point for this bike needs verification.'], far: 1.3 }),
+  readyMount: ready('Get ready', ['stable', 'engineMount', 'hot'], { do: 'Lay the EvoTech parts out and count them against the list.', tools: ['tray'], ref: 'evovideo', specs: [['Right side', 'Bracket, rear frame spacer, slider spacer, bolts M12 × 43, M10 × 95 and M12 × 60', null, 'evovideo'], ['Left side', 'Bracket, rear frame spacer, long slider spacer, bolts M12 × 72, M10 × 70 and M12 × 80', null, 'evovideo'], ['Both sides', '2 sliders, 2 plastic washers, 2 special M12 washers', null, 'evovideo']], stuck: ['If your bolts are other lengths, you have another kit. Stop and ask EvoTech.'] }, { part: 'oil_pan', do: 'Hold the bike upright and take the weight of the engine with the jack, without lifting the bike.', tools: ['paddock', 'engineJack', 'helper'], ref: 'general', stuck: ['Spread the load with wood. The oil pan is thin.', 'A safe lifting point for this bike needs verification.'], far: 1.3 }),
 
   drainOil: { name: 'Drain the oil', safety: ['oilHot'], steps: [
     off('oil_filler_cap', 'Unscrew the oil fill cap with its dipstick.', { tools: [], ref: 'general' }),
@@ -171,10 +177,23 @@ export default {
   ] },
   signalCheck: { name: 'Check', safety: ['lights'], steps: [{ part: 'front_turn_signal_left', do: 'Test the left and right signals and the hazard lights.', tools: [], ref: 'general', stuck: ['If they blink fast, the new signal draws less power than the old one.'] }] },
 
-  sliderLeft: slider('left', 'left'), sliderRight: slider('right', 'right'),
+  panelsLoose: { name: 'Loosen the fairings', safety: ['fan'], steps: [
+    both('lower_fairing', 'Take out the clips under the front of the lower fairing.', { tools: ['screwdriver?', 'tray'], specs: [['Clips', 'The video shows 2, count yours', 'check']], stuck: ['Push the pin in the middle to release a clip, then pull the clip out.'] }),
+    both('lower_fairing', 'Take out the clip on each side, behind the front edge next to the exhaust headers. Lift out the black cover between the two halves.', { tools: ['screwdriver?', 'tray'] }),
+    both('lower_fairing', 'On each side, take out the screw at the rear tip by the footpeg and the one beside the engine cover.', { tools: ['hexKeys?', 'tray'], specs: [['Screws', '2 on each side', null, 'evovideo'], ['Size', 'Needs verification', 'check']] }),
+    both('side_fairing', 'On each side, take out the screw below the rear tip of the side fairing and the one on top beside the tank.', { tools: ['hexKeys?', 'tray'], specs: [['Screws', '2 on each side', null, 'evovideo'], ['Size', 'Needs verification', 'check']] }),
+    both('side_fairing', 'On each side, take out the clips inside the nose, behind the fork.', { tools: ['screwdriver?', 'flashlight', 'tray'], specs: [['Clips', 'Number not clear in the video, count yours', 'check']] }),
+    both('side_fairing', 'Unhook the lower and the upper rear edge of each side fairing. Leave the fairings on the bike.', { tools: [], stuck: ['EvoTech says not to remove them. They only have to flex out far enough for the bolts.', 'Don’t pull on the wires of the turn signals.'] }),
+  ] },
+  sliderRight: slider('right', 'right', 'M12 × 43 × 1.25', 'M10 × 95 × 1.25'), sliderLeft: slider('left', 'left', 'M12 × 72 × 1.25', 'M10 × 70 × 1.25'),
+  panelsBack: { name: 'Fasten the fairings', steps: [
+    both('side_fairing', 'Put the screws and clips of both side fairings back.', { tools: ['hexKeys?'], specs: HAND }),
+    both('lower_fairing', 'Put the black front cover, the clips and the screws of the lower fairing back.', { tools: ['hexKeys?'], specs: HAND }),
+  ] },
+  sliderFit: { name: 'Fit the sliders', steps: [...build('left', 'left', 'M12 × 80 × 1.25', 'The long one'), ...build('right', 'right', 'M12 × 60 × 1.25', 'The short one')] },
   sliderCheck: { name: 'Check', steps: [
     { part: 'frame_slider_right', with: ['frame_slider_left'], do: 'Turn the handlebars from stop to stop and check that the sliders touch no hose, wire or panel.', tools: ['flashlight'], ref: 'general' },
-    { part: 'oil_pan', do: 'Lower the jack. After the first ride, check the engine bolts with the torque wrench again.', tools: ['torqueFt'], specs: [['Torque, front bolt', ...FRONT.slice(1)], ['Torque, rear bolt', ...REAR.slice(1)]], ref: 'general', far: 1.3 },
+    { part: 'oil_pan', do: 'Lower the jack. After the first ride and from time to time, check every bolt with the torque wrench.', tools: ['torqueFt'], specs: [['Torque, rear', ...REAR.slice(1)], ['Torque, front', ...FRONT.slice(1)], ['Torque, sliders', ...SLIDER.slice(1)]], ref: 'evovideo', far: 1.3, stuck: ['After a fall, replace every part that took a hit, however small.'] },
   ] },
   seatsOff: { name: 'Open the tail', steps: [
     off('passenger_seat', 'Put the ignition key in the seat lock and turn it clockwise. Pull the rear seat up and back.', { tools: [], ref: 'om2026' }),

@@ -1,11 +1,11 @@
 // Repair guides on the right and the step buttons at the bottom. A guide is a job of the car app (docs/jobs.md) with a few more fields:
-// level (difficulty), about, status ('manual' | 'partly' | 'outline'), verify (what is still unknown), sources, service (key in bike.js).
+// level (difficulty), about, status ('manual' | 'maker' | 'partly' | 'outline'), verify (what is still unknown), sources, service (key in bike.js).
 import { $, h, fill, icon, badge } from './ui.js';
 import { jobs, menu, procedures, safety, toolbox, parts } from '../js/car.js';
 import { store } from '../js/saved.js';
 
 export const LEVEL = { official2026: ['ok', '2026 US source'], older: ['est', 'Older model year'], maker: ['mid', 'Accessory maker'], community: ['est', 'Owner forum'], owner: ['est', 'Sent by you'], general: ['est', 'General practice'], open: ['bad', 'Needs verification'] };
-const STATUS = { manual: ['ok', 'From Honda’s 2026 manual'], partly: ['est', 'Partly verified'], outline: ['bad', 'Outline only, verify first'] };
+const STATUS = { manual: ['ok', 'From Honda’s 2026 manual'], maker: ['mid', 'From the maker’s fitting video'], partly: ['est', 'Partly verified'], outline: ['bad', 'Outline only, verify first'] };
 const SPARES = Object.keys(parts).filter(id => parts[id].spare);
 export const plan = id => { const all = jobs[id].procedures.flatMap(p => procedures[p].steps.map((s, i) => ({ ...s, proc: p, first: i === 0, title: procedures[p].name }))), off = new Set(SPARES); return all.map(s => { for (const k of s.fits || []) off.delete(k); const seen = new Set(off); for (const k of s.removes || []) off.add(k); return { ...s, off: seen }; }); };
 export const tool = t => toolbox[t.replace('?', '')].name + (t.endsWith('?') ? ' (size not verified)' : '');
