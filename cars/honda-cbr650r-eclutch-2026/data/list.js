@@ -19,8 +19,7 @@ const rows = [
   ['engine', 'alternator_cover', 'Alternator cover', 'Covers the alternator on the left end of the crankshaft.', { out: [2.6, -3, 0], look: [1, .1, .2] }],
   ['engine', 'oil_filter', 'Engine oil filter', 'Cleans the engine oil.', { out: [0, -3.6, 3], look: [.5, -.1, 1], axis: [0, -.1, 1] }],
   ['engine', 'drain_bolt', 'Engine oil drain bolt', 'Lets the old oil out.', { out: [0, -5.6, 0], look: [-.5, -1, -.2], axis: [0, -1, 0], size: 4 }],
-  ['engine', 'oil_filler_cap', 'Oil filler cap', 'New engine oil goes in here.', { out: [-2.4, -3, .5], look: [-1, .2, .3], axis: [-1, 0, 0], size: 4 }],
-  ['engine', 'oil_level_window', 'Oil level inspection window', 'Shows the oil level between two marks.', { out: [-2.4, -3.6, 0], look: [-1, 0, .2], size: 4 }],
+  ['engine', 'oil_filler_cap', 'Oil fill cap and dipstick', 'New engine oil goes in here. The dipstick on it shows the oil level.', { out: [-2.4, -3, .5], look: [-1, .2, .3], axis: [-1, 0, 0], size: 4 }],
 
   ['eclutch', 'clutch_cover', 'Clutch cover', 'Covers the clutch on the right end of the engine.', { out: [-2.4, -3, 0], look: [-1, .1, .1] }],
   ['eclutch', 'eclutch_unit', 'E-Clutch actuator unit', 'Works the clutch by motor when you pull away, shift and stop.', { out: [-4.2, -2.4, 0], look: [-1, .3, .1] }],
@@ -60,7 +59,7 @@ const rows = [
   ['tank', 'throttle_bodies', 'Throttle bodies', 'Control how much air the engine gets.', { out: [0, .8, 0], look: [.8, .6, .3] }],
 
   ['seats', 'rider_seat', 'Rider seat', 'The front seat.', { out: [0, 3.6, -1.2], look: [.8, .7, -.3], specs: [['Seat height', '31.9 in (810 mm)', null, 'spec2026']] }],
-  ['seats', 'rider_seat_bolt', 'Rider seat fastener', 'Holds the front of the rider seat. Whether it is there: not verified.', { LR: 1, out: [2, 3.4, -.8], look: [1, .4, .1], on: 'rider_seat', axis: [1, .3, 0], size: 5 }],
+  ['seats', 'rider_seat_bolt', 'Front seat mounting bolt', 'Holds the back edge of the front seat. Reached once the rear seat is off.', { LR: 1, out: [0, 2.2, -1.6], look: [.35, .8, -.75], on: 'rider_seat', axis: [0, .6, -.8], size: 5 }],
   ['seats', 'passenger_seat', 'Passenger seat', 'The rear seat, held by a lock.', { out: [0, 4.4, -2.6], look: [.8, .7, -.4] }],
 
   ['front_suspension', 'fork', 'Fork leg', 'Carries the front wheel and takes up bumps.', { LR: 1, out: [2.6, .4, 3], look: [.8, .1, 1] }],
@@ -145,7 +144,7 @@ const rows = [
   ['controls', 'shift_pedal', 'Shift pedal', 'Changes gear.', { out: [4, -1, -1], look: [1, .2, .2] }],
 ];
 // not in the artist's model (car-src/*/import_model.py lists them when it runs)
-const standins = /_bolt(_front|_rear)?$|^(air_filter|airbox_cover|airbox_screw|battery.*|drain_bolt|eclutch_.*|ecu|engine_mount_.*|frame_slider.*|front_axle|.*_harness_connector|front_sprocket|front_turn_signal_(connector|nut)|fuel_line|fuse_box|ignition_coil|oil_filler_cap|oil_level_window|rear_signal_connectors|tail_tidy)$/;
+const standins = /_bolt(_front|_rear)?$|^(air_filter|airbox_cover|airbox_screw|battery.*|drain_bolt|eclutch_.*|ecu|engine_mount_.*|frame_slider.*|front_axle|.*_harness_connector|front_sprocket|front_turn_signal_(connector|nut)|fuel_line|fuse_box|ignition_coil|oil_filler_cap|rear_signal_connectors|tail_tidy)$/;
 const flip = v => v && [-v[0], v[1], v[2]];
 export const list = rows.flatMap(([group, base, name, does, o = {}]) => (o.LR ? ['left', 'right'] : ['']).flatMap(side => Array.from({ length: o.n || 1 }, (_, i) => {
   const s = side && '_' + side, end = o.on && rows.find(r => r[1] === o.on)[4]?.LR ? s : '', mir = v => side === 'right' ? flip(v) : v;

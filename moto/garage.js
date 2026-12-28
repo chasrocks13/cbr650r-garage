@@ -18,10 +18,10 @@ const addMonths = (d, n) => { const [y, m, day] = d.split('-').map(Number), last
 
 export function garage(app) {
   // built-in reminders are those with an interval from a source, the rest are the user's own
-  const services = () => [...app.bike.service.map(s => ({ id: s.id, title: s.name, everyMiles: s.miles, everyMonths: s.months, ref: s.ref, note: s.note })), ...get('reminders')];
+  const services = () => [...app.bike.service.map(s => ({ id: s.id, title: s.name, first: s.first, everyMiles: s.miles, everyMonths: s.months, ref: s.ref, note: s.note })), ...get('reminders')];
   const due = () => { const odo = latest(), now = today(); return services().map(s => {
-    const done = get('log').filter(x => x.service === s.id).sort((a, b) => a.date < b.date ? 1 : -1)[0];
-    const atMiles = s.everyMiles ? (+done?.miles || 0) + +s.everyMiles : null, start = done?.date || s.since, atDate = s.everyMonths && start ? addMonths(start, +s.everyMonths) : null;
+    const done = get('log').filter(x => x.service?.split('+').includes(s.id)).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+    const last = +done?.miles || 0, atMiles = !s.everyMiles ? null : s.first && !done ? s.first : s.first && last < s.everyMiles / 2 ? +s.everyMiles : last + +s.everyMiles, start = done?.date || s.since, atDate = s.everyMonths && start ? addMonths(start, +s.everyMonths) : null;
     const left = atMiles == null ? Infinity : atMiles - odo, days = atDate ? Math.round((new Date(atDate) - new Date(now)) / 864e5) : Infinity;
     return { ...s, done, atMiles, atDate, state: left < 0 || days < 0 ? 'bad' : left <= Math.min(300, (+s.everyMiles || 0) * .2) || days <= 14 ? 'est' : 'ok', left, days };
   }).sort((a, b) => ['bad', 'est', 'ok'].indexOf(a.state) - ['bad', 'est', 'ok'].indexOf(b.state) || a.left - b.left); };
@@ -29,7 +29,7 @@ export function garage(app) {
   function form(kind, item, done) {
     const K = KINDS[kind], isNew = !item.id;
     const input = ([k, label, type, must]) => { const v = item[k] ?? (type === 'date' && must ? today() : ''), o = { name: k, required: !!must }; let e;
-      if (Array.isArray(type)) e = h('select', o, type.map(t => h('option', { value: t, selected: t === v }, t))); else if (type === 'service') e = h('select', o, h('option', { value: '' }, 'None'), services().map(s => h('option', { value: s.id, selected: s.id === v }, s.title)));
+      if (Array.isArray(type)) e = h('select', o, type.map(t => h('option', { value: t, selected: t === v }, t))); else if (type === 'service') e = h('select', o, h('option', { value: '' }, 'None'), Object.entries(app.bike.pairs || {}).map(([k, t]) => h('option', { value: k, selected: k === v }, t)), services().map(s => h('option', { value: s.id, selected: s.id === v }, s.title)));
       else if (type === 'area') { e = h('textarea', { ...o, rows: 3 }); e.value = v; } else e = h('input', { ...o, type: type === 'money' ? 'number' : type, step: type === 'money' ? '.01' : type === 'number' ? '1' : null, min: type === 'number' || type === 'money' ? 0 : null, inputmode: type === 'money' ? 'decimal' : type === 'number' ? 'numeric' : null, value: v });
       return h('label', {}, h('span', {}, label), e); };
     const f = h('form', { onsubmit: e => { e.preventDefault(); const d = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]).filter(([, v]) => v !== '')); for (const [k, , t] of K.fields) if ((t === 'number' || t === 'money') && d[k]) d[k] = +d[k];
@@ -42,7 +42,7 @@ export function garage(app) {
   function overview() {
     const odo = latest(), d = due(), all = Object.entries(KINDS).filter(([, k]) => k.cost).flatMap(([k, K]) => k === 'costs' ? [...Map.groupBy(get('costs'), x => x.kind)].map(([n, l]) => [n, total(l)]) : [[K.cost, total(get(k))]]).filter(([, v]) => v), sum = all.reduce((a, [, v]) => a + v, 0);
     return [h('dl.facts', {}, h('div', {}, h('dt', {}, 'Odometer'), h('dd', {}, miles(odo))), h('div', {}, h('dt', {}, 'Ownership cost'), h('dd', {}, money(sum))), odo > 0 && sum > 0 && h('div', {}, h('dt', {}, 'Per mile'), h('dd', {}, money(sum / odo)))),
-      h('section', {}, h('h3', {}, 'Service'), d.length ? h('ul.due', {}, d.slice(0, 8).map(dueLine)) : h('p.empty', {}, 'No reminders yet. Add one under Reminders.')),
+      h('section', {}, h('h3', {}, 'Service'), d.length ? h('ul.due', {}, d.slice(0, 12).map(dueLine)) : h('p.empty', {}, 'No reminders yet. Add one under Reminders.')),
       h('section', {}, h('h3', {}, 'Cost'), all.length ? h('dl.specs.sum', {}, all.sort((a, b) => b[1] - a[1]).map(([k, v]) => [h('dt', {}, k), h('dd', {}, money(v))])) : h('p.empty', {}, 'Costs from the log, mods, parts, tools and other expenses add up here.')),
       h('section', {}, h('h3', {}, 'Backup'), h('p.note', {}, 'These records are only in this browser. Clearing its data deletes them, so save a backup now and then.'), h('div.row', {}, h('button', { onclick: save }, 'Save backup'), h('button', { onclick: load }, 'Load backup')))];
   }

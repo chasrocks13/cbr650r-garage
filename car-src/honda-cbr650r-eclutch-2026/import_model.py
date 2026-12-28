@@ -425,11 +425,10 @@ for s, side in SIDES:
     for n in ('front_turn_signal_nut', 'front_turn_signal_connector'):
         move(n + side, (s * 2.28, 7.15, -2.55), (s * 2.1, 6.85, -.9))
     n = 'rider_seat_bolt' + side
-    seat(n, 'rider_seat', centre(n), (s, .1, 0), centre(n), (s, .3, 0))
+    seat(n, 'rider_seat', (s * .55, 8.5, -12.3), (0, .6, -.8), centre(n), (s, .3, 0))
 move('front_sprocket', (1.62, 4.35, -8.6), (1.05, 4.02, -7.8))
 seat('drain_bolt', 'oil_pan', (-.35, 1.9, -6.7), (0, -1, 0), (-.5, 2.24, -7.3))
 seat('oil_filler_cap', ('clutch_cover', 'crankcase'), (-2.05, 3.42, -7.1), (-1, 0, 0), (-2.05, 3.55, -6.75))
-seat('oil_level_window', ('crankcase', 'oil_pan', 'clutch_cover'), (-1.8, 2.95, -6.7), (-1, 0, 0), (-1.8, 2.95, -7.1))
 x = tree('clutch_cover').ray_cast(bl((-5, 5., -7.6)), bl((1, 0, 0)), 8)[0]
 for n, down in (('eclutch_unit', 0), ('eclutch_motors', .42), ('eclutch_connector', .15)):
     move(n, (-2.2, 4.3, -7.95), ((x[0] if x else -2.2) + .12, 4.35 - down, -7.8))
