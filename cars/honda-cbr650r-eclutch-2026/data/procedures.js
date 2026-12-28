@@ -6,6 +6,8 @@ const part = Object.fromEntries(list.map(p => [p.id, p])), ids = f => list.filte
 const bolts = base => ids(p => p.on === base), scale = (v, k) => v.map(x => +(x * k).toFixed(3)), unit = v => scale(v, 1 / (Math.hypot(...v) || 1));
 const path = (id, far) => { const p = part[id]; return p.axis ? [scale(unit(p.axis), .7), scale(unit(p.axis), 1.2)] : [scale(unit(p.out), .5), scale(unit(p.out), far)]; };
 const GUESS = 'The 3D motion is an estimate. Feel for hooks and clips, never force it.', CHECK = [['Torque', 'Needs verification for 2026', 'check']], HAND = [['Torque', 'Needs verification. Snug, by hand until then', 'check']];
+const mine = v => ['Torque', v, 'check', 'mine']; // a value the owner sent, without a document behind it yet
+const MOUNT = [mine('44 ft-lb (59 N·m), front mount only'), ['Rear mount', '36 ft-lb (49 N·m)', 'check', 'mounts']];
 const old = (label, v) => [`2019 ${label}`, v, 'check', 'om2019'];
 // take a part (or several that go together) off, or put it back on
 const off = (id, text, o = {}, far = 3) => { const all = [id, ...(o.with || [])]; return { part: id, do: text, motion: { kind: 'pull', out: path(id, far) }, removes: all, dir: part[id].axis ? undefined : GUESS, ...o }; };
@@ -42,7 +44,7 @@ const slider = (s, name) => ({ name: `${name[0].toUpperCase() + name.slice(1)} s
   { part: `engine_mount_front_${s}`, do: `Find the engine mount that your kit names on the ${name}. The front one is shown as an example.`, tools: ['flashlight'], ref: 'evotech', seeThrough: [`side_fairing_${s}`] },
   off(`engine_mount_front_${s}`, `Remove this one engine mount bolt on the ${name}.`, { tools: ['sockets?', 'ratchet'], specs: [['Size', 'Needs verification', 'check']], ref: 'evotech', seeThrough: [`side_fairing_${s}`], stuck: ['If it binds, raise or lower the jack a little. Don’t hammer it.'] }),
   on(`frame_slider_${s}`, `Hold the ${name} slider in place with the spacers and washers of the kit.`, { tools: [], ref: 'evotech', stuck: ['Left and right spacers and bolts can differ.'] }),
-  on(`frame_slider_bolt_${s}`, `Start the kit’s bolt by hand, then tighten it.`, { tools: ['hexKeys?', 'torqueFt'], specs: [['Torque', 'Needs verification: Honda’s value for this mount', 'check', 'evotech']], ref: 'evotech', stuck: ['If it doesn’t turn in by hand, take it out and line the hole up again.'] }),
+  on(`frame_slider_bolt_${s}`, `Start the kit’s bolt by hand, then tighten it.`, { tools: ['hexKeys?', 'torqueFt'], specs: MOUNT, ref: 'evotech', stuck: ['If the kit’s sheet gives its own torque, go by the sheet.', 'If it doesn’t turn in by hand, take it out and line the hole up again.'] }),
 ] });
 
 export default {
@@ -61,8 +63,8 @@ export default {
   changeFilter: { name: 'Change the filter', steps: [
     off('oil_filter', 'Unscrew the oil filter with the filter wrench and let the rest of the oil drain.', { tools: ['filterCap?', 'gloves'], ref: 'om2019', stuck: ['Check that the old rubber seal came off with it.'] }),
     { part: 'crankcase', do: 'Wipe the sealing face on the engine clean.', tools: ['rags'], ref: 'general', far: 1.1 },
-    on('oil_filter', 'Put a thin coat of engine oil on the new seal, screw the filter on and tighten it.', { tools: ['filterCap?', 'torqueFt'], specs: [...CHECK, old('oil filter', '19 ft-lb (26 N·m)')], ref: 'om2019' }),
-    on('drain_bolt', 'Fit the drain bolt with a new sealing washer and tighten it.', { tools: ['sockets?', 'torqueFt'], specs: [...CHECK, old('drain bolt', '22 ft-lb (30 N·m)')], ref: 'om2019', stuck: ['Start it by hand. The threads in the oil pan are soft.'] }),
+    on('oil_filter', 'Put a thin coat of engine oil on the new seal, screw the filter on and tighten it.', { tools: ['filterCap?', 'torqueFt'], specs: [mine('19 ft-lb (26 N·m)'), old('oil filter', '19 ft-lb (26 N·m)')], ref: 'om2019' }),
+    on('drain_bolt', 'Fit the drain bolt with a new sealing washer and tighten it.', { tools: ['sockets?', 'torqueFt'], specs: [mine('22 ft-lb (30 N·m)'), old('drain bolt', '22 ft-lb (30 N·m)')], ref: 'om2019', stuck: ['Start it by hand. The threads in the oil pan are soft.'] }),
   ] },
   fillOil: { name: 'Fill and check', safety: ['oilTire'], supplies: ['Engine oil', 'Oil filter', 'Sealing washer'], steps: [
     { part: 'oil_filler_cap', seeThrough: ['lower_fairing_right', 'side_fairing_right'], do: 'Pour in the new oil.', tools: ['funnel'], specs: [['Oil capacity with filter change', '2.7 US qt (2.6 L)', null, 'om2025'], ['Oil capacity without filter change', '2.4 US qt (2.3 L)', null, 'om2025'], ['Oil', 'SAE 10W-30, JASO T 903 MA, API SJ or higher', null, 'om2025']], ref: 'om2025', stuck: ['Pour in a little less, then top up by the dipstick. Too much oil can damage the engine.', 'Not oil marked “Energy Conserving” or “Resource Conserving”.', 'The oil also works the wet clutch, so it has to be JASO MA.'] },
@@ -91,8 +93,8 @@ export default {
     { part: 'chain_adjuster_right', do: 'Compare the marks on both sides of the swingarm. They have to be the same.', tools: ['flashlight'], ref: 'om2019', stuck: ['If the wear mark is in the red zone with the slack right, the chain is worn out.'] },
   ] },
   tightenAxle: { name: 'Tighten and check', safety: ['axle'], steps: [
-    { part: 'rear_axle_nut', do: 'Tighten the rear axle nut.', tools: ['sockets?', 'torqueFt'], specs: [...CHECK, old('axle nut', '72 ft-lb (98 N·m)')], motion: { kind: 'turn', deg: -200 }, ref: 'om2019' },
-    { part: 'chain_adjuster_left', with: ['chain_adjuster_right'], do: 'Hold the adjusting bolts and tighten both lock nuts.', tools: ['wrenches?'], specs: CHECK, ref: 'om2019' },
+    { part: 'rear_axle_nut', do: 'Tighten the rear axle nut.', tools: ['sockets?', 'torqueFt'], specs: [mine('72 ft-lb (98 N·m)'), old('axle nut', '72 ft-lb (98 N·m)')], motion: { kind: 'turn', deg: -200 }, ref: 'om2019' },
+    { part: 'chain_adjuster_left', with: ['chain_adjuster_right'], do: 'Hold the adjusting bolts and tighten both lock nuts.', tools: ['wrenches?', 'torqueFt'], specs: [mine('20 ft-lb (27 N·m)'), old('lock nut', '20 ft-lb (27 N·m)')], ref: 'om2019' },
     { part: 'drive_chain', do: 'Measure the slack once more and turn the wheel. It has to turn freely.', tools: ['ruler'], specs: [['Slack, gap to the swingarm', '1 11/16 to 1 7/8 in (43 to 48 mm)', null, 'om2025']], ref: 'om2025' },
     { part: 'rear_brake_pedal', do: 'Pump the rear brake until it feels firm, before you ride.', tools: [], ref: 'general' },
   ] },
@@ -151,7 +153,7 @@ export default {
   ] },
   mirrorOn: { name: 'Put the mirror back', safety: ['mirrors'], steps: [
     on('mirror_left', 'Set the mirror on its mount, pad in place.', { tools: [] }),
-    reset('mirror_left', 'Fit the fasteners and tighten them.', { seeThrough: ['mirror_left', 'front_cowl', 'windscreen'], tools: ['wrenches?', 'torqueFt'], specs: CHECK }),
+    reset('mirror_left', 'Fit the fasteners and tighten them.', { seeThrough: ['mirror_left', 'front_cowl', 'windscreen'], tools: ['hexKeys?', 'torqueFt'], specs: [mine('7 ft-lb (10 N·m)')] }),
     { part: 'mirror_left', do: 'Line up the index mark on the mirror arm with the mark on its base. Then sit on the bike and set the glass.', tools: [], ref: 'om2025' },
   ] },
   signalOff: { name: 'Take the signal out', steps: [
@@ -170,7 +172,7 @@ export default {
   sliderLeft: slider('left', 'left'), sliderRight: slider('right', 'right'),
   sliderCheck: { name: 'Check', steps: [
     { part: 'frame_slider_right', with: ['frame_slider_left'], do: 'Turn the handlebars from stop to stop and check that the sliders touch no hose, wire or panel.', tools: ['flashlight'], ref: 'general' },
-    { part: 'oil_pan', do: 'Lower the jack. After the first ride, check both bolts with the torque wrench again.', tools: ['torqueFt'], specs: CHECK, ref: 'general', far: 1.3 },
+    { part: 'oil_pan', do: 'Lower the jack. After the first ride, check both bolts with the torque wrench again.', tools: ['torqueFt'], specs: MOUNT, ref: 'general', far: 1.3 },
   ] },
   seatsOff: { name: 'Open the tail', steps: [
     off('passenger_seat', 'Put the ignition key in the seat lock and turn it clockwise. Pull the rear seat up and back.', { tools: [], ref: 'om2025' }),
