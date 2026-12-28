@@ -8,7 +8,7 @@ import { guides } from './guides.js';
 import { garage } from './garage.js';
 import { assistant } from './assistant.js';
 import { library } from './library.js';
-import { store } from '../js/saved.js';
+import { store, connect } from '../js/saved.js';
 
 const extra = n => import(`../${shown.at}data/${n}.js`).then(m => m.default);
 const [bike, sources] = await Promise.all(['bike', 'sources'].map(extra));
@@ -39,11 +39,12 @@ app.setExterior = m => { app.exterior = m; app.view.stripBody(m === 'off'); app.
 
 // ---- the paint: every panel with the material `paint` gets the color
 app.paint = store.get('paint') || bike.paints[0].id;
-app.setPaint = id => {
-  const p = bike.paints.find(q => q.id === id) || bike.paints[0]; app.paint = p.id; store.set('paint', p.id);
+const paint = id => {
+  const p = bike.paints.find(q => q.id === id) || bike.paints[0]; app.paint = p.id;
   for (const o of Object.values(app.view.debug.nodes)) for (const m of o.meshes || []) for (const t of [m.userData.base, m.userData.skin]) if (t?.name === 'paint') { t.color.setHex(p.color); t.roughness = p.rough; t.metalness = p.metal; if ('clearcoat' in t) t.clearcoat = p.id === 'red' ? 1 : .15; }
   app.view.refresh();
 };
+app.setPaint = id => { paint(id); store.set('paint', app.paint); };
 
 // ---- black parts on a dark ground: soft lamps that go with the camera, so that the engine can be read from every side
 function lamps() {
@@ -115,6 +116,12 @@ function route() {
   SECTIONS[key][1]($('panel'), rest); $('panel').scrollTop = 0; app.layout();
 }
 addEventListener('hashchange', route);
+// newer values came in from another device, or the place they are saved in changed. A form that is being filled in is left alone
+function synced(changed) {
+  if (changed && store.get('paint') && store.get('paint') !== app.paint) { paint(store.get('paint')); parts_.dye(); }
+  const key = document.body.dataset.section, el = $('panel'); if (key === 'assistant') return app.chat.synced(); if (!/garage|library/.test(key) || el.querySelector('form')) return;
+  const y = el.scrollTop; route(); el.scrollTop = y;
+}
 const drawer = on => { document.body.classList.toggle('noparts', !on); $('toggleParts').setAttribute('aria-expanded', on); app.layout(); };
 $('toggleParts').onclick = () => drawer(document.body.classList.contains('noparts'));
 app.closeDrawer = () => narrow.matches && drawer(false);
@@ -128,6 +135,7 @@ try {
     onPick: (id, point) => { if (id) app.select(id, point); else app.select(null, null, true); },
     onHover: (id, x, y) => { tip.hidden = !id || phone.matches; if (id) { tip.textContent = parts[id].name; tip.style.transform = `translate(${x + 14}px,${y + 14}px)`; } },
     onFrame: o => { if (app.step?.part && o) { tag.style.transform = `translate(${o.x * innerWidth}px,${o.y * innerHeight}px)`; tag.classList.toggle('gone', !o.seen); } } });
-  await Promise.all(first.map(f => app.view.add(f))); lamps(); app.setPaint(app.paint); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
+  await Promise.all(first.map(f => app.view.add(f))); lamps(); paint(app.paint); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
   parts_.draw(); drawTools(); $('load').hidden = true; route(); document.body.dataset.ready = '1';
 } catch (e) { console.error(e); $('load').textContent = 'The 3D view didn’t load. Your browser needs WebGL. Reload the page to try again.'; route(); }
+connect(synced);

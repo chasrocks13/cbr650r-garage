@@ -18,8 +18,8 @@ Then open http://localhost:8000/moto.html. To use a phone on the same Wi-Fi, add
 
 - **Ten guides** with tools, steps, animations and the source of each value
 - **The bike in 3D**: click a part to see its name, hide the fairings, or pull everything apart
-- **My garage**: mileage, service reminders, maintenance log, parts, tools and costs. They stay in your own browser
-- **An assistant** that answers only from the guides and their sources
+- **My garage**: mileage, service reminders, maintenance log, parts, tools and costs. In a claude.ai artifact they are saved to each person’s own Claude account, anywhere else only in the browser
+- **An assistant**: in a claude.ai artifact a chat with Claude that knows the guides and your records and fills in log entries for you to save. Anywhere else it searches the guides and their sources
 
 ![A step of the chain adjustment, with tools and torque](docs/images/cbr650r-step.webp)
 

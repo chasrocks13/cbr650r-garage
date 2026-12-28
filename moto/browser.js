@@ -22,5 +22,5 @@ export function browser(app) {
   fill($('parts'), h('header', {}, h('h2', {}, 'Components'), h('input', { type: 'search', placeholder: 'Find a component', 'aria-label': 'Find a component', oninput: e => { query = e.target.value; draw(); } })), list, paints);
   function sync() { eyes.forEach(f => f()); for (const b of list.querySelectorAll('[data-group]')) { const on = app.solo?.group === b.dataset.group; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Show everything' : 'Isolate group'; } }
   function mark(id) { for (const k in rows) rows[k].classList.toggle('on', k === id); const r = rows[id]; if (!r?.isConnected) return; r.closest('details').open = true; r.scrollIntoView({ block: 'nearest' }); }
-  return { draw, sync, mark };
+  return { draw, sync, mark, dye };
 }
