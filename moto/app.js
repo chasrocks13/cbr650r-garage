@@ -7,7 +7,7 @@ import { guides } from './guides.js';
 import { garage } from './garage.js';
 import { assistant } from './assistant.js';
 import { library } from './library.js';
-import { studio, sharpen } from './studio.js';
+import { studio, sharpen, warm, shade } from './studio.js';
 import { prepare } from './livery.js';
 import * as look from '../cars/honda-cbr650r-eclutch-2026/data/livery.js';
 import { store, connect } from '../js/saved.js';
@@ -132,7 +132,7 @@ try {
     onPick: (id, point) => { if (id) app.select(id, point); else app.select(null, null, true); },
     onHover: (id, x, y) => { tip.hidden = !id || phone.matches; if (id) { tip.textContent = parts[id].name; tip.style.transform = `translate(${x + 14}px,${y + 14}px)`; } },
     onFrame: o => { sharper?.(); if (ground) ground.visible = !app.step && !app.selected && !app.explode; if (app.step?.part && o) { tag.style.transform = `translate(${o.x * innerWidth}px,${o.y * innerHeight}px)`; tag.classList.toggle('gone', !o.seen); } } });
-  await Promise.all(first.map(f => app.view.add(f))); ground = studio(app.view.debug); sharper = sharpen(app.view.debug); graphics = prepare(app.view.debug.nodes, look, Object.fromEntries(bike.paints.map(p => [p.id, p.color])), phone.matches ? 1280 : 2048); paint(app.paint); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
-  parts_.draw(); drawTools(); $('load').hidden = true; route(); document.body.dataset.ready = '1';
+  await Promise.all(first.map(f => app.view.add(f))); ground = studio(app.view.debug); sharper = sharpen(app.view.debug); shade(app.view.debug, () => !!app.step?.motion); graphics = prepare(app.view.debug.nodes, look, Object.fromEntries(bike.paints.map(p => [p.id, p.color])), phone.matches ? 1280 : 2048); paint(app.paint); app.view.enter('car'); layout(); app.view.overview({ from: HOME, at: [0, 0, 0] }); app.view.refit(true);
+  parts_.draw(); drawTools(); $('load').hidden = true; route(); document.body.dataset.ready = '1'; setTimeout(async () => { app.kept = await warm(app.view.debug, Object.fromEntries(app.ids.flatMap(id => parts[id].nodes.map(n => [n, id])))); }, 900);
 } catch (e) { console.error(e); $('load').textContent = 'The 3D view didn’t load. Your browser needs WebGL. Reload the page to try again.'; route(); }
 connect(synced);

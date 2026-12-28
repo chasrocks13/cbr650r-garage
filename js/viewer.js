@@ -483,6 +483,6 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     largest, inSight,
     recentre() { if (last) go(last); },
     pads: setPads, look: v => go({ get fit() { return Object.keys(nodes).filter(n => nodes[n].visible); }, ...v }), sizeOf: id => size[id],
-    debug: { of, draw, pick, sweep, at: hitNode, cloudsOf, solid, faint, auto, veil, state: () => ({ pre, sel, fly, body, lit, plain, moving: moving.size }), ray, middle, size, camera, controls, renderer, nodes, stop() { running = false; }, start() { running = true; requestAnimationFrame(frame); }, set(t) { if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.a1); fly = null; } t0 = 1000 - t; draw(1000, true); } },
+    debug: { of, draw, pick, sweep, at: hitNode, cloudsOf, solid, faint, auto, veil, state: () => ({ pre, sel, fly, body, lit, plain, moving: moving.size }), ray, middle, size, glow, camera, controls, renderer, nodes, stop() { running = false; }, start() { running = true; requestAnimationFrame(frame); }, set(t) { if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.a1); fly = null; } t0 = 1000 - t; draw(1000, true); } },
   };
 }

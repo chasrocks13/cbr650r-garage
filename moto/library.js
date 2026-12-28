@@ -7,6 +7,7 @@ export const library = app => (el, [ref]) => {
   const { sources, bike } = app;
   const box = k => h('input', { type: 'checkbox', checked: !!store.get('have-' + k), onchange: e => store.set('have-' + k, e.target.checked ? 1 : null) });
   fill(el, h('header', {}, h('h1', {}, 'Sources and accuracy'), h('p.lead', {}, 'What this app knows, where it is from, and what is still missing.')),
+    h('p.note', {}, 'An independent hobby project, not made or approved by Honda or any accessory maker. Check every value in your own manual.'),
     h('section', {}, h('h3', {}, 'The 3D model'), h('p', {}, badge('ok', 'Published size'), ' Honda’s numbers. The model is scaled to the wheelbase, and its length and tires then fit too:'), h('dl.specs', {}, bike.facts.map(app.guides.spec)), h('p', {}, badge('est', 'Artist’s model'), ' The visible shapes are by VTX on Sketchfab (CC BY-NC-SA 4.0), made without an E-Clutch and of an unstated year. Nothing was measured on a real bike.'), h('p', {}, badge('est', 'Stand-in'), ' Guesses: the E-Clutch unit, battery, air filter, fuse box, connectors, and the place, number and size of the fasteners.')),
     h('section', {}, h('h3', {}, 'Service values'), h('dl.specs', {}, bike.values.map(app.guides.spec))),
     h('section', {}, h('h3', {}, 'Documents'), h('ul.sources', {}, Object.entries(sources).map(([k, s]) => h('li', { id: 'src-' + k, class: k === ref ? 'on' : null }, badge(...LEVEL[s.level]), h('b', {}, s.title), h('p', {}, s.note), s.url && h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open'))))),
